@@ -1,6 +1,6 @@
 # sbom-diff-and-risk
 
-`v1.0.0` is the stable Policy Evidence GitHub release. GitHub Release assets
+[v1.2.0](https://github.com/stacknil/scientific-computing-toolkit/releases/tag/v1.2.0) is the stable GitHub release. GitHub Release assets
 are the supported distribution surface for this version, while production
 PyPI publishing remains intentionally deferred.
 
@@ -42,6 +42,8 @@ For a consumer-facing GitHub Actions example, see
 [docs/github-actions-consumer-example.md](docs/github-actions-consumer-example.md).
 For regenerating checked-in local example outputs, see
 [docs/example-artifact-regeneration.md](docs/example-artifact-regeneration.md).
+The v1.1 implementation sequence is fixed in
+[docs/v1.1-input-and-policy-semantics.md](docs/v1.1-input-and-policy-semantics.md).
 
 1. If you want to verify `sbom-diff-and-risk` itself, start with
    [docs/verification.md](docs/verification.md).
@@ -59,7 +61,7 @@ For regenerating checked-in local example outputs, see
 - Produce machine-friendly JSON and reviewer-friendly Markdown reports.
 - Stay fully local-file based by default.
 
-## v0.1 Internal Component Model
+## Internal Component Model
 
 The normalized schema is the core design choice for the project:
 
@@ -82,6 +84,27 @@ Diff identity is intentionally conservative and uses this precedence:
 
 When a `purl` includes a version, the tool keeps the full value in `Component.purl` for auditability but uses the versionless package coordinate for identity so upgrades still diff as `changed`.
 
+Before indexing, each component is converted to an immutable
+`CanonicalComponentIdentity` containing normalized `ecosystem`,
+`package_name`, `version`, `purl`, and `component_key` fields. PURL syntax is
+parsed with the official `packageurl-python` implementation. PyPI package
+names use PEP 503 normalization. npm package names follow the
+`packageurl-python` npm purl name form. Names for ecosystems without an
+explicit project rule preserve case.
+The test-backed ecosystem matrix is documented in
+[docs/component-identity-canonicalization.md](docs/component-identity-canonicalization.md).
+
+The index fails closed with stable diagnostics:
+
+- `duplicate_component` when one input repeats the same canonical identity and
+  normalized metadata;
+- `conflicting_metadata` when records share an identity but disagree on
+  metadata, or when explicit ecosystem/name/version fields disagree with a
+  purl.
+
+See [docs/v1.1-input-and-policy-semantics.md](docs/v1.1-input-and-policy-semantics.md)
+for the v1.1 identity contract and compatibility boundary.
+
 ## Non-goals
 
 - No vulnerability database integration in v0.1.
@@ -93,11 +116,14 @@ When a `purl` includes a version, the tool keeps the full value in `Component.pu
 
 ## Supported Formats
 
-- CycloneDX JSON
-- SPDX JSON
-- `requirements.txt`
-- `pyproject.toml` via PEP 621 `[project]` metadata
-- `pyproject.toml` dependency groups via PEP 735 `[dependency-groups]` with explicit selection
+- CycloneDX JSON, top-level component subset
+- SPDX JSON, top-level package subset
+- `requirements.txt`, conservative PEP 508 subset
+- `pyproject.toml`, PEP 621 arrays and explicitly selected PEP 735 groups
+
+See the test-backed [input format support matrix](docs/parser-boundaries.md)
+for the exact fields and unsupported constructs. A recognized container format
+does not imply full specification conformance.
 
 ## Risk Bucket Semantics
 
@@ -219,7 +245,7 @@ The checked-in [examples/sample-summary.json](examples/sample-summary.json) arti
 For CI dashboard, job-summary, and local-threshold examples, see [docs/summary-json-ci-cookbook.md](docs/summary-json-ci-cookbook.md).
 
 `--policy-json PATH` writes only policy-related JSON sections from the full
-report. It includes `policy_evaluation`, policy finding lists, `rule_catalog`,
+report. It includes `policy_schema`, `policy_evaluation`, policy finding lists, `rule_catalog`,
 and `summary.policy` when policy evaluation is applied. For CI job-summary
 examples, see
 [docs/policy-decision-ci-cookbook.md](docs/policy-decision-ci-cookbook.md).

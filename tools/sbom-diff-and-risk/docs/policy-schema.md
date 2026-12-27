@@ -1,20 +1,31 @@
 # Policy schema
 
-`sbom-diff-and-risk` supports YAML-only policy schemas in versions `1`, `2`,
-and `3` for the local, provenance-aware, and optional Scorecard-aware policy
-flows described here.
+`sbom-diff-and-risk` identifies the serialized policy contract with:
+
+```yaml
+policy_schema: sbom-diff-risk.policy.v1
+```
+
+The separate integer `version` remains the policy capability level: `1` for
+local rules, `2` for provenance-aware rules, and `3` for optional
+Scorecard-aware rules. Keeping these concepts separate lets the serialized
+contract evolve without relabeling existing rule capability levels.
 
 The schema is intentionally conservative and fail-closed:
 
 - unknown rule ids are rejected
 - unknown top-level keys are rejected
+- unknown `policy_schema` values are rejected
 - invalid types are rejected
+- policies that omit `policy_schema` remain readable as v1.0-compatible input
+- normalized policy output always records `sbom-diff-risk.policy.v1`
 - version `1` remains the v0.2-compatible schema and existing v0.2 policies continue to work unchanged
 - version `2` adds provenance-aware gating for explicit PyPI enrichment evidence
 - version `3` adds optional Scorecard-aware gating for explicitly requested Scorecard enrichment
 
 ## Version 1 fields
 
+- `policy_schema: sbom-diff-risk.policy.v1`
 - `version: 1`
 - `block_on: [rule_id, ...]`
 - `warn_on: [rule_id, ...]`
@@ -93,8 +104,21 @@ Version `3` supports every version `1` and `2` rule id plus:
 - `require_attestations_for_new_packages` applies only to added PyPI packages.
 - `require_provenance_for_suspicious_sources` applies only when the component also triggered `suspicious_source`.
 - `allow_unattested_packages` is a narrow package-name override for explicit missing-attestation exceptions only.
+- For PyPI components, both exception entries and component names use PEP 503
+  normalized equality: case and runs of hyphens, underscores and dots are
+  equivalent. This preserves package-name scope across versions; it does not
+  authorize full PURLs, cross-ecosystem aliases or fuzzy name matches. Matching
+  does not rewrite the serialized policy spelling beyond existing parser
+  normalization.
 - `allow_unattested_packages` does not waive `provenance_unavailable` or
   `unverified_provenance`; those remain separate, reviewable policy decisions.
+- Explicit PyPI enrichment uses validated canonical package names and release
+  versions, including versions present only in a valid PyPI PURL. Conflicting
+  or malformed identities fail before provider lookup. Missing versions remain
+  unsupported; no latest release is inferred. Cache entries use canonical
+  ecosystem/name/version coordinates. Observed component fields are preserved.
+  A PURL supplies coordinates, not authenticity or publisher authorization.
+  Offline defaults and policy/report schema versions remain unchanged.
 - `allow_provenance_publishers` and `allow_unattested_publishers` apply only
   when attestations exist and publisher kinds are available to verify.
 - when enrichment is disabled, deterministic local mode is unchanged unless a
@@ -113,6 +137,7 @@ see
 ## Version 1 example
 
 ```yaml
+policy_schema: sbom-diff-risk.policy.v1
 version: 1
 block_on:
   - unknown_license
@@ -130,6 +155,7 @@ ignore_rules:
 ## Version 2 example
 
 ```yaml
+policy_schema: sbom-diff-risk.policy.v1
 version: 2
 block_on:
   - provenance_required
@@ -147,6 +173,7 @@ allow_unattested_publishers:
 ## Version 3 example
 
 ```yaml
+policy_schema: sbom-diff-risk.policy.v1
 version: 3
 warn_on:
   - scorecard_below_threshold

@@ -1,15 +1,13 @@
 # scientific-computing-toolkit
 
-This repository centers on a release-facing supply-chain review tool that
-favors deterministic behavior, auditable outputs, and clear release evidence.
-The scientific diagnostics projects remain bounded supporting material.
-
-## Current Flagship Tool
+## sbom-diff-and-risk
 
 [`tools/sbom-diff-and-risk`](tools/sbom-diff-and-risk/README.md) is the
 current flagship tool. It compares SBOMs and dependency manifests, produces
 JSON, Markdown, and SARIF review artifacts, supports local policy checks, and
 can optionally record PyPI provenance and OpenSSF Scorecard evidence.
+
+Run the [policy qualification case](tools/sbom-diff-and-risk/docs/validation/decision-stability/REPRODUCTION.md) to check how equivalent inputs affect a decision.
 
 ### Supply-chain non-claims
 
@@ -84,7 +82,7 @@ Project:
 [`sbom-diff-and-risk`](tools/sbom-diff-and-risk/README.md)
 
 Status:
-Stable GitHub release: `v1.0.0`. Production PyPI publishing remains deferred.
+Stable GitHub release: [v1.2.0](https://github.com/stacknil/scientific-computing-toolkit/releases/tag/v1.2.0). Production PyPI publishing remains deferred.
 
 What to review:
 Deterministic SBOM/dependency diffing, JSON/Markdown/SARIF output, local policy
@@ -98,6 +96,8 @@ Useful entry points:
 - [Reviewer path](tools/sbom-diff-and-risk/docs/reviewer-path.md)
 - [Reviewer brief](tools/sbom-diff-and-risk/docs/reviewer-brief.md)
 - [Reviewer evidence pack](tools/sbom-diff-and-risk/docs/reviewer-evidence-pack.md)
+- [v1.2.0 release notes](https://github.com/stacknil/scientific-computing-toolkit/releases/tag/v1.2.0)
+- [v1.1.0 release notes][release-notes-v110]
 - [v1.0.0 release notes][release-notes-v100]
 - [v1.0-rc.1 release notes][release-notes-v10rc1]
 - [Examples](tools/sbom-diff-and-risk/examples/)
@@ -225,12 +225,13 @@ the review question:
 
 ## Status
 
-- Current stable flagship release: `sbom-diff-and-risk` `v1.0.0`
-- GitHub Release assets: available for `v1.0.0`
-- GitHub Latest: `v1.0.0`
-- Package metadata: `1.0.0`
+- Current stable flagship release: `sbom-diff-and-risk` `v1.2.0`
+- GitHub Release assets: available for `v1.2.0`
+- GitHub Latest: `v1.2.0`
+- Package metadata: `1.2.0`
 - TestPyPI Trusted Publishing dry-run: completed
 - Production PyPI publishing: intentionally deferred
 
+[release-notes-v110]: tools/sbom-diff-and-risk/RELEASE_NOTES_v1.1.0.md
 [release-notes-v100]: tools/sbom-diff-and-risk/RELEASE_NOTES_v1.0.0.md
 [release-notes-v10rc1]: tools/sbom-diff-and-risk/RELEASE_NOTES_v1.0-rc.1.md
