@@ -239,7 +239,9 @@ sbom-diff-risk compare \
 Give each report a separate file. If two reports share a destination, or a report
 points to an input or policy file, the CLI returns exit code 2 before enrichment
 or writing. The check resolves symbolic links and compares existing files for
-hard links. You can reuse a report path on subsequent runs and compare an input
+hard links. On Windows, avoid reserved device names, file streams and path
+components ending in a dot or space. The CLI rejects these report paths before
+writing. You can reuse a report path on subsequent runs and compare an input
 with itself.
 
 Offline mode remains the default. No network access occurs unless `--enrich-pypi` or `--enrich-scorecard` is set explicitly.

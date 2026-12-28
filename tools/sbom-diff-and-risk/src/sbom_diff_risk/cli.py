@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 import argparse
+import ntpath
 import os
 import stat
 import sys
 from collections.abc import Sequence
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 from .diffing import diff_components, validate_component_identities
 from .enrichment import (
@@ -309,12 +310,29 @@ def _resolve_declared_format(global_format: str, explicit_format: str | None) ->
     return global_format
 
 
+def _reserved_windows_path(path: PureWindowsPath) -> bool:
+    # Check the spelling before resolution. Win32 can alias two new files.
+    if hasattr(ntpath, "isreserved"):
+        return ntpath.isreserved(path)
+    # Python 3.11 and 3.12 only check device names in the last component.
+    for part in path.parts:
+        if part in (path.anchor, ".."):
+            continue
+        if part.endswith((" ", ".")) or PureWindowsPath(part).is_reserved():
+            return True
+        if any(char in '<>:"|?*' or ord(char) < 32 for char in part):
+            return True
+    return False
+
+
 def _validate_report_paths(inputs: dict[str, Path | None], outputs: dict[str, Path | None]) -> None:
     """Inputs can share a file. Each report needs a separate destination."""
     seen: list[tuple[str, Path, os.stat_result | None]] = []
     for flag, path in (inputs | outputs).items():
         if path is None:
             continue
+        if flag in outputs and os.name == "nt" and _reserved_windows_path(PureWindowsPath(path)):
+            raise ValueError(f"{flag} uses a reserved Windows path. Choose a regular file name.")
         try:
             resolved = path.resolve()
             try:

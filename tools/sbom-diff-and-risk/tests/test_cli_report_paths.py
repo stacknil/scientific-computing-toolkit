@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
+import os
+from pathlib import Path, PureWindowsPath
 
 import pytest
 
@@ -76,6 +77,39 @@ def test_directory_output_is_rejected_before_enrichment(
     monkeypatch.setattr(cli, "PyPIProvenanceEnricher", unexpected)
     assert cli.main([*compare, "--enrich-pypi", "--out-json", "report.json", "--out-md", "."]) == 2
     assert not Path("report.json").exists()
+
+
+WINDOWS_RESERVED = [
+    "reports/report.json.",
+    "reports/report.json ",
+    "reports./report.json",
+    "reports /report.json",
+    "reports/report.json::$DATA",
+    "reports/report.json:notes",
+    "reports/NUL",
+]
+
+
+def test_windows_report_names() -> None:
+    for name in WINDOWS_RESERVED:
+        assert cli._reserved_windows_path(PureWindowsPath(name)), name
+    for name in ("C:/reports/file.md", "C:file.md", "reports/../file.md", "reports/null.md"):
+        assert not cli._reserved_windows_path(PureWindowsPath(name)), name
+
+
+@pytest.mark.parametrize("other", WINDOWS_RESERVED)
+def test_reserved_report_names_follow_platform_semantics(
+    compare: list[str], other: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    result = cli.main([*compare, "--out-json", "reports/report.json", "--out-md", other])
+    if os.name == "nt":
+        assert result == 2
+        assert "--out-md" in capsys.readouterr().err
+        assert not Path("reports").exists()
+    else:
+        assert result == 0
+        assert "summary" in json.loads(Path("reports/report.json").read_text(encoding="utf-8"))
+        assert Path(other).read_text(encoding="utf-8").startswith("#")
 
 
 def test_same_input_and_distinct_reusable_destinations(compare: list[str]) -> None:
