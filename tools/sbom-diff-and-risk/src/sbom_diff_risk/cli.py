@@ -1,14 +1,27 @@
 from __future__ import annotations
 
 import argparse
+import ntpath
+import os
+import stat
 import sys
-from pathlib import Path
-from typing import Sequence
+from collections.abc import Sequence
+from pathlib import Path, PureWindowsPath
 
 from .diffing import diff_components, validate_component_identities
-from .enrichment import DEFAULT_PYPI_TIMEOUT_SECONDS, PyPIProvenanceEnricher, merge_enrichment_metadata
+from .enrichment import (
+    DEFAULT_PYPI_TIMEOUT_SECONDS,
+    PyPIProvenanceEnricher,
+    merge_enrichment_metadata,
+)
 from .errors import ParseError, PolicyError
-from .models import CompareReport, ReportComponents, ReportEnrichmentMetadata, ReportMetadata, ReportSummary
+from .models import (
+    CompareReport,
+    ReportComponents,
+    ReportEnrichmentMetadata,
+    ReportMetadata,
+    ReportSummary,
+)
 from .normalize import SUPPORTED_FORMATS, normalize_input_with_options
 from .policy_evaluator import evaluate_policy
 from .policy_parser import build_policy
@@ -157,13 +170,14 @@ def run_compare(args: argparse.Namespace) -> int:
 
     summary_json = getattr(args, "summary_json", None)
     policy_json = getattr(args, "policy_json", None)
-    if (
-        args.out_json is None
-        and summary_json is None
-        and policy_json is None
-        and args.out_md is None
-        and args.out_sarif is None
-    ):
+    outputs = {
+        "--out-json": args.out_json,
+        "--summary-json": summary_json,
+        "--policy-json": policy_json,
+        "--out-md": args.out_md,
+        "--out-sarif": args.out_sarif,
+    }
+    if not any(outputs.values()):
         raise ValueError(
             "at least one of --out-json, --summary-json, --policy-json, --out-md, or --out-sarif must be provided"
         )
@@ -179,6 +193,10 @@ def run_compare(args: argparse.Namespace) -> int:
     if not after_path.is_file():
         raise FileNotFoundError(f"after input does not exist: {after_path}")
 
+    _validate_report_paths(
+        {"--before": before_path, "--after": after_path, "--policy": args.policy},
+        outputs,
+    )
     before_declared = _resolve_declared_format(args.format, args.before_format)
     after_declared = _resolve_declared_format(args.format, args.after_format)
     before_format, before_components, before_notes = normalize_input_with_options(
@@ -290,6 +308,52 @@ def _resolve_declared_format(global_format: str, explicit_format: str | None) ->
     if global_format == "auto":
         return None
     return global_format
+
+
+def _reserved_windows_path(path: PureWindowsPath) -> bool:
+    # Check the spelling before resolution. Win32 can alias two new files.
+    if hasattr(ntpath, "isreserved"):
+        return ntpath.isreserved(path)
+    # Python 3.11 and 3.12 only check device names in the last component.
+    for part in path.parts:
+        if part in (path.anchor, ".."):
+            continue
+        if part.endswith((" ", ".")) or PureWindowsPath(part).is_reserved():
+            return True
+        if any(char in '<>:"|?*' or ord(char) < 32 for char in part):
+            return True
+    return False
+
+
+def _validate_report_paths(inputs: dict[str, Path | None], outputs: dict[str, Path | None]) -> None:
+    """Inputs can share a file. Each report needs a separate destination."""
+    seen: list[tuple[str, Path, os.stat_result | None]] = []
+    for flag, path in (inputs | outputs).items():
+        if path is None:
+            continue
+        if flag in outputs and os.name == "nt" and _reserved_windows_path(PureWindowsPath(path)):
+            raise ValueError(f"{flag} uses a reserved Windows path. Choose a regular file name.")
+        try:
+            resolved = path.resolve()
+            try:
+                info = resolved.stat()
+            except FileNotFoundError:
+                info = None
+        except (OSError, RuntimeError) as exc:
+            raise ValueError(f"cannot resolve the path for {flag}.") from exc
+
+        if flag in outputs:
+            if info is not None and stat.S_ISDIR(info.st_mode):
+                raise ValueError(f"{flag} requires a file path.")
+            for other, previous, previous_info in seen:
+                # Hard links have distinct paths. New files have no identity yet.
+                same_file = (
+                    info is not None and previous_info is not None and os.path.samestat(info, previous_info)
+                )
+                nested = previous in resolved.parents or resolved in previous.parents
+                if same_file or resolved == previous or nested:
+                    raise ValueError(f"{flag} conflicts with {other}. Use distinct report paths.")
+        seen.append((flag, resolved, info))
 
 
 def _write_text(path: Path, content: str) -> None:
