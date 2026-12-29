@@ -82,7 +82,7 @@ Project:
 [`sbom-diff-and-risk`](tools/sbom-diff-and-risk/README.md)
 
 Status:
-Stable GitHub release: [v1.2.0](https://github.com/stacknil/scientific-computing-toolkit/releases/tag/v1.2.0). Production PyPI publishing remains deferred.
+Stable GitHub release: [v1.2.1](https://github.com/stacknil/scientific-computing-toolkit/releases/tag/v1.2.1). Production PyPI publishing remains deferred.
 
 What to review:
 Deterministic SBOM/dependency diffing, JSON/Markdown/SARIF output, local policy
@@ -96,6 +96,7 @@ Useful entry points:
 - [Reviewer path](tools/sbom-diff-and-risk/docs/reviewer-path.md)
 - [Reviewer brief](tools/sbom-diff-and-risk/docs/reviewer-brief.md)
 - [Reviewer evidence pack](tools/sbom-diff-and-risk/docs/reviewer-evidence-pack.md)
+- [v1.2.1 release notes](https://github.com/stacknil/scientific-computing-toolkit/releases/tag/v1.2.1)
 - [v1.2.0 release notes](https://github.com/stacknil/scientific-computing-toolkit/releases/tag/v1.2.0)
 - [v1.1.0 release notes][release-notes-v110]
 - [v1.0.0 release notes][release-notes-v100]
@@ -225,10 +226,10 @@ the review question:
 
 ## Status
 
-- Current stable flagship release: `sbom-diff-and-risk` `v1.2.0`
-- GitHub Release assets: available for `v1.2.0`
-- GitHub Latest: `v1.2.0`
-- Package metadata: `1.2.0`
+- Current stable flagship release: `sbom-diff-and-risk` `v1.2.1`
+- GitHub Release assets: available for `v1.2.1`
+- GitHub Latest: `v1.2.1`
+- Package metadata: `1.2.1`
 - TestPyPI Trusted Publishing dry-run: completed
 - Production PyPI publishing: intentionally deferred
 
