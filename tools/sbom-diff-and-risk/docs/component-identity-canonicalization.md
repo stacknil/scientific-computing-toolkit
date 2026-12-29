@@ -31,6 +31,12 @@ Identity authority remains:
 2. `bom_ref`, when no purl is present;
 3. normalized `(ecosystem, package_name)` coordinate.
 
+Without a purl, CycloneDX and SPDX parsers can infer the ecosystem from a
+source URL. The Maven hint requires `maven.org`, `mvnrepository.com` or a
+subdomain with nonempty labels. A hostname that merely shares a text suffix
+provides no Maven hint. If no other URL matches, the ecosystem is `generic`.
+This affects matching by coordinate and leaves purl and BOM reference precedence intact.
+
 When no purl is present, `bom_ref` is an opaque local identifier: trim
 surrounding whitespace only, preserve case, and do not infer aliases. A record
 with a purl uses the purl identity even when `bom_ref` is also populated; a

@@ -78,7 +78,9 @@ def extract_ecosystem(purl: str | None, urls: list[str] | None = None) -> str:
             return "pypi"
         if host in {"registry.npmjs.org", "npmjs.org"}:
             return "npm"
-        if host.endswith("maven.org") or host.endswith("mvnrepository.com"):
+        if all(host.split(".")) and any(
+            host == domain or host.endswith("." + domain) for domain in ("maven.org", "mvnrepository.com")
+        ):
             return "maven"
 
     return "generic"

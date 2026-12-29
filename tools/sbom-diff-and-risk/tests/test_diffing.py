@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -8,6 +9,28 @@ from sbom_diff_risk.diffing import component_key, diff_components
 from sbom_diff_risk.errors import ComponentIdentityDiagnosticCode, ComponentIdentityError
 from sbom_diff_risk.models import Component
 from sbom_diff_risk.normalize import normalize_input
+
+
+@pytest.mark.parametrize("domain", ["maven.org", "mvnrepository.com"])
+def test_maven_url_hint_requires_a_hostname_boundary(tmp_path: Path, domain: str) -> None:
+    # No PURL or BOM reference, so the inferred ecosystem is part of the key.
+    before = tmp_path / "before.json"
+    after = tmp_path / "after.json"
+    component = {
+        "name": "example-lib",
+        "externalReferences": [{"type": "distribution", "url": f"https://repo.{domain.upper()}:443/lib"}],
+    }
+    package = {"name": "example-lib", "homepage": f"https://example-{domain}/lib"}
+    before.write_text(json.dumps({"bomFormat": "CycloneDX", "components": [component]}), encoding="utf-8")
+    after.write_text(json.dumps({"spdxVersion": "SPDX-2.3", "packages": [package]}), encoding="utf-8")
+
+    _, previous, _ = normalize_input(before)
+    _, current, _ = normalize_input(after)
+    added, removed, changed = diff_components(previous, current)
+
+    assert [component_key(item) for item in added] == ["coord:generic:example-lib"]
+    assert [component_key(item) for item in removed] == ["coord:maven:example-lib"]
+    assert changed == []
 
 
 def test_component_key_prefers_purl() -> None:

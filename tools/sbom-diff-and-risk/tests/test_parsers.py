@@ -6,6 +6,15 @@ import pytest
 
 from sbom_diff_risk.errors import InputSelectionError, MalformedInputError, ParseError, UnsupportedInputError
 from sbom_diff_risk.parsers import cyclonedx_json, pyproject_toml, requirements_txt, spdx_json
+from sbom_diff_risk.parsers.common import extract_ecosystem
+
+
+@pytest.mark.parametrize("domain", ["maven.org", "mvnrepository.com"])
+def test_maven_host_hint_preserves_precedence(domain: str) -> None:
+    assert extract_ecosystem(None, [f"https://{domain}/"]) == "maven"
+    assert extract_ecosystem(None, [f"https://repo..{domain}/"]) == "generic"
+    assert extract_ecosystem(None, [f"https://example-{domain}/", "https://pypi.org/"]) == "pypi"
+    assert extract_ecosystem("pkg:npm/example-lib", [f"https://{domain}/"]) == "npm"
 
 
 def test_cyclonedx_parser_normalizes_component_fields() -> None:
