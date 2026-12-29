@@ -11,7 +11,7 @@ This page is only about the `sbom-diff-and-risk` tool's own GitHub Releases. If 
 
 ## Stable release policy
 
-`v1.2.0` is the stable GitHub Release contract and is marked GitHub Latest.
+`v1.2.1` is the stable GitHub Release contract and is marked GitHub Latest.
 Production PyPI publishing remains deferred as a separate contract.
 
 For `v1.1.0`, stability applies to the CLI, report schemas, policy decision
